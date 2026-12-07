@@ -5,22 +5,31 @@ import { Button } from '@/components/ui/Button';
 import { Notice, Spinner } from '@/components/ui/Feedback';
 import { IconSparkles } from '@/components/ui/Icons';
 import { sendGroupAnnouncement } from '@/lib/actions/notifications';
-import { ANNOUNCEMENT_BODY_MAX, ANNOUNCEMENT_TITLE_MAX } from '@/lib/utils/announcement';
+import {
+  ANNOUNCEMENT_BODY_MAX,
+  ANNOUNCEMENT_LINKS,
+  ANNOUNCEMENT_TITLE_MAX,
+  DEFAULT_ANNOUNCEMENT_LINK,
+  type AnnouncementLink,
+} from '@/lib/utils/announcement';
+import { cn } from '@/lib/utils/cn';
 
 /**
  * よく使う文面のひな形。
  * アプリ側を変えたときに「相手に何をしてもらうか」を伝えるのが主な用途。
  */
-const TEMPLATES: { name: string; title: string; body: string }[] = [
+const TEMPLATES: { name: string; title: string; body: string; url: AnnouncementLink }[] = [
   {
     name: 'アイコンを変えた',
     title: 'タビメモのアイコンが変わりました',
-    body: 'ホーム画面のアイコンは入れ直さないと変わりません。古いのを長押しして削除 → Safariでタビメモを開いて「ホーム画面に追加」してね。追加したあと、設定から通知をもう一度ONにしてね！',
+    body: 'ホーム画面のアイコンは入れ直さないと変わりません。この通知をタップすると、やり方が出てきます！',
+    url: '/add-to-home',
   },
   {
     name: 'アプリを更新した',
     title: 'タビメモを新しくしました',
     body: 'アプリを一度閉じて開き直すと、新しい画面になります！',
+    url: '/',
   },
 ];
 
@@ -29,6 +38,7 @@ export function AnnouncementSender({ groupId }: { groupId: string }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [url, setUrl] = useState<AnnouncementLink>(DEFAULT_ANNOUNCEMENT_LINK);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -43,7 +53,7 @@ export function AnnouncementSender({ groupId }: { groupId: string }) {
     setError(null);
     setMessage(null);
     startTransition(async () => {
-      const result = await sendGroupAnnouncement(groupId, title, body);
+      const result = await sendGroupAnnouncement(groupId, title, body, url);
       if (!result.ok) {
         setError(result.error ?? 'お知らせを送れませんでした。');
         setConfirming(false);
@@ -53,6 +63,7 @@ export function AnnouncementSender({ groupId }: { groupId: string }) {
       setConfirming(false);
       setTitle('');
       setBody('');
+      setUrl(DEFAULT_ANNOUNCEMENT_LINK);
     });
   };
 
@@ -84,6 +95,7 @@ export function AnnouncementSender({ groupId }: { groupId: string }) {
               onClick={() => {
                 setTitle(t.title);
                 setBody(t.body);
+                setUrl(t.url);
                 setConfirming(false);
               }}
             >
@@ -129,6 +141,25 @@ export function AnnouncementSender({ groupId }: { groupId: string }) {
             setConfirming(false);
           }}
         />
+      </div>
+
+      <div>
+        <p className="label">タップしたときに開く画面</p>
+        <div className="flex flex-wrap gap-2">
+          {ANNOUNCEMENT_LINKS.map((link) => (
+            <button
+              key={link.value}
+              type="button"
+              className={cn('chip', url === link.value && 'chip-active')}
+              onClick={() => {
+                setUrl(link.value);
+                setConfirming(false);
+              }}
+            >
+              {link.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {tooLong && <Notice tone="warn">長すぎる文は通知で途中までしか表示されません。</Notice>}

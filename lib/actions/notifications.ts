@@ -100,6 +100,7 @@ export async function sendGroupAnnouncement(
   groupId: string,
   title: string,
   body: string,
+  url: string,
 ): Promise<ActionResult<number>> {
   const ctx = await requireUser();
   if (!ctx.ok) return fail(ctx.error);
@@ -109,7 +110,7 @@ export async function sendGroupAnnouncement(
   }
   if (!groupId) return fail('送り先のグループが分かりませんでした。');
 
-  const input = normalizeAnnouncement(title, body);
+  const input = normalizeAnnouncement(title, body, url);
   if (!input.ok) return fail(input.error);
 
   try {

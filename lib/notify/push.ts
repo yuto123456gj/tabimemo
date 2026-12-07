@@ -193,12 +193,12 @@ async function sendToGroup(
 export async function sendAnnouncement(
   supabase: SupabaseClient,
   groupId: string,
-  input: { title: string; body: string },
+  input: { title: string; body: string; url: string },
 ): Promise<DeliveryResult> {
   return sendToGroup(supabase, groupId, {
     title: input.title,
     body: input.body,
-    url: '/settings',
+    url: input.url,
     tag: `announce-${Date.now()}`,
   });
 }

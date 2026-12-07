@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { AnnouncementSender } from '@/components/layout/AnnouncementSender';
 import { AvatarSettings } from '@/components/layout/AvatarSettings';
 import { ProfileSettings } from '@/components/layout/ProfileSettings';
@@ -143,6 +144,11 @@ export default async function SettingsPage() {
                     アプリの使い方が変わったときなどに、{activeGroup.name}の他のメンバーへ通知を送れます。
                   </p>
                   <AnnouncementSender groupId={activeGroup.id} />
+                  <p className="mt-2 text-xs text-ink-400">
+                    <Link href="/add-to-home" className="underline">
+                      入れ直し方のページを見てみる
+                    </Link>
+                  </p>
                 </div>
               )}
             </div>
