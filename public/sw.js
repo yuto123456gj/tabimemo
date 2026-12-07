@@ -5,12 +5,12 @@
  * - API・認証・Supabaseへの通信はキャッシュしない（常に最新を取る）
  * - プッシュ通知の受信と、タップしたときの画面移動
  */
-const VERSION = 'tabimemo-v3';
+const VERSION = 'tabimemo-v4';
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = '/offline.html';
 
-const PRECACHE = [OFFLINE_URL, '/icons/icon.svg', '/icons/icon-192.png', '/manifest.webmanifest'];
+const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

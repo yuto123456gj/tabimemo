@@ -165,20 +165,42 @@ async function sendToGroup(
   supabase: SupabaseClient,
   groupId: string,
   payload: PushPayload,
-): Promise<void> {
+): Promise<DeliveryResult> {
   const { data, error } = await supabase.rpc('push_targets_for_group', { gid: groupId });
 
   if (error) {
     console.error('[push] 送信先を取得できませんでした:', error.message);
-    return;
+    return { sent: 0, failed: 0, dead: [] };
   }
 
-  const { dead } = await deliver((data ?? []) as PushTarget[], payload);
+  const result = await deliver((data ?? []) as PushTarget[], payload);
 
   // 無効になった購読先は消しておく（次回以降むだに送らない）
-  for (const endpoint of dead) {
+  for (const endpoint of result.dead) {
     await supabase.rpc('prune_push_subscription', { p_endpoint: endpoint });
   }
+
+  return result;
+}
+
+/**
+ * グループの他のメンバーに、手書きのお知らせを送る。
+ *
+ * アプリ側の作りを変えたとき（アイコンの差し替えなど）に、
+ * 相手に「こうしてね」と伝える手段がこれしかないため用意している。
+ * 同じ文面を2回送っても上書きされないよう、tag は毎回変える。
+ */
+export async function sendAnnouncement(
+  supabase: SupabaseClient,
+  groupId: string,
+  input: { title: string; body: string },
+): Promise<DeliveryResult> {
+  return sendToGroup(supabase, groupId, {
+    title: input.title,
+    body: input.body,
+    url: '/settings',
+    tag: `announce-${Date.now()}`,
+  });
 }
 
 /**

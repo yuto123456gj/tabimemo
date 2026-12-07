@@ -17,13 +17,14 @@
 5. [マイグレーションの流し方](#マイグレーションの流し方)
 6. [Googleログインの設定手順](#googleログインの設定手順)
 7. [通知（プッシュ）の設定](#通知プッシュの設定)
-8. [ローカル起動手順](#ローカル起動手順)
-9. [シードデータの投入](#シードデータの投入)
-10. [Vercelへのデプロイ手順](#vercelへのデプロイ手順)
-11. [任意APIキーを入れると何が良くなるか](#任意apiキーを入れると何が良くなるか)
-12. [ディレクトリ構成](#ディレクトリ構成)
-13. [テスト](#テスト)
-14. [設計メモ](#設計メモ)
+8. [アプリのアイコンを変える](#アプリのアイコンを変える)
+9. [ローカル起動手順](#ローカル起動手順)
+10. [シードデータの投入](#シードデータの投入)
+11. [Vercelへのデプロイ手順](#vercelへのデプロイ手順)
+12. [任意APIキーを入れると何が良くなるか](#任意apiキーを入れると何が良くなるか)
+13. [ディレクトリ構成](#ディレクトリ構成)
+14. [テスト](#テスト)
+15. [設計メモ](#設計メモ)
 
 ---
 
@@ -262,12 +263,54 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://あなたのドメイン/ap
 
 `{"ok":true,"date":"2026-11-16","found":1,"notified":1,"skipped":0}` のように返ります（`found` は対象スポット数、`notified` は通知できた数）。
 
+### 5. みんなへのお知らせ（手書きの通知）
+
+**設定 → 通知 → みんなにお知らせを送る** から、同じグループの**自分以外のメンバー**に好きな文面の通知を送れます。アプリの作りを変えて「相手にこうしてほしい」と伝えたいとき用です（アイコンを差し替えた、など）。「アイコンを変えた」「アプリを更新した」のひな形を用意してあります。
+
+送信前に確認が1回入ります。送り先の絞り込みはリマインダーと同じ `push_targets_for_group()` に任せているので、自分が属していないグループには送れません。
+
 ### 注意点
 
 - **iPhone・iPad**: Safariのタブで開いているだけでは通知は届きません。共有ボタン（□↑）から**ホーム画面に追加**し、そのアイコンから開いた状態でONにしてください（iOS 16.4以降）。Android・PCのChromeは通常のタブでも届きます。
 - **開発サーバー（`npm run dev`）では通知は動きません**。Service Worker を本番ビルドでのみ登録しているためです。動作確認はデプロイ先で行ってください。
 - 一度ブラウザで通知を「許可しない」にすると、アプリ側からは出し直せません。端末の「設定 → 通知」やブラウザのサイト設定から許可し直す必要があります。
 - サービスロールキーは不要です。他メンバーの通知先は `push_targets_for_group()`（`security definer`）経由で、自分が属するグループに限って取得します。
+
+---
+
+## アプリのアイコンを変える
+
+元画像は [`assets/app-icon-source.jpg`](assets/app-icon-source.jpg)（正方形）です。差し替えたら、`public/icons/` の各サイズを作り直します。画像の変換には `sharp` を使います（Next.js に同梱されているのでたいていそのまま動きます。`Cannot find module 'sharp'` と出たら `npm i -D sharp`）。
+
+```bash
+node -e "
+const sharp = require('sharp');
+const SRC = 'assets/app-icon-source.jpg';
+// maskable の余白に使う色（元画像の端の色に合わせる）
+const BG = { r: 172, g: 238, b: 252, alpha: 1 };
+const PNG = { compressionLevel: 9, palette: true, quality: 90, effort: 10 };
+(async () => {
+  const full = (size, out) => sharp(SRC).resize(size, size, { fit: 'cover' }).png(PNG).toFile('public/icons/' + out);
+  await full(512, 'icon-512.png');
+  await full(192, 'icon-192.png');
+  await full(180, 'apple-touch-icon.png');
+  await full(32, 'icon-32.png');
+  // Android はアイコンの端を丸く切り落とすので、中央80%に収めたものを別に用意する
+  const inner = await sharp(SRC).resize(410, 410, { fit: 'cover' }).png().toBuffer();
+  await sharp({ create: { width: 512, height: 512, channels: 4, background: BG } })
+    .composite([{ input: inner, left: 51, top: 51 }])
+    .png(PNG)
+    .toFile('public/icons/icon-maskable-512.png');
+})();
+"
+```
+
+さらに [`public/sw.js`](public/sw.js) の `VERSION` を1つ上げてください。Service Worker が `/icons/` をキャッシュ優先で返すため、上げないと古いアイコンが残ります。
+
+> **ホーム画面に追加済みの端末について**
+> iPhone・iPad のホーム画面アイコンは**追加した時点の絵が焼き付く**ため、デプロイしても自動では変わりません。古いアイコンを削除して「ホーム画面に追加」をやり直す必要があります（やり直すとログインと通知の設定も消えるので、入れ直したあと再ログイン＋通知をONにしてもらいます）。Android の Chrome は manifest を定期的に読み直すので、たいてい放っておいても入れ替わります。
+>
+> 相手に伝えるには **設定 → 通知 → みんなにお知らせを送る** の「アイコンを変えた」ひな形が使えます。**デプロイが終わってから**送ってください。
 
 ---
 

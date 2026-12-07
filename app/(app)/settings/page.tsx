@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AnnouncementSender } from '@/components/layout/AnnouncementSender';
 import { AvatarSettings } from '@/components/layout/AvatarSettings';
 import { ProfileSettings } from '@/components/layout/ProfileSettings';
 import { PushSettings } from '@/components/layout/PushSettings';
@@ -133,7 +134,18 @@ export default async function SettingsPage() {
       >
         <li className="px-4 py-3.5">
           {isPushConfigured() ? (
-            <PushSettings vapidPublicKey={env.vapidPublicKey} />
+            <div className="space-y-4">
+              <PushSettings vapidPublicKey={env.vapidPublicKey} />
+              {activeGroup && (
+                <div className="border-t border-ink-100 pt-4 dark:border-ink-800">
+                  <p className="label">お知らせ</p>
+                  <p className="mb-2 text-xs leading-relaxed text-ink-500 dark:text-ink-400">
+                    アプリの使い方が変わったときなどに、{activeGroup.name}の他のメンバーへ通知を送れます。
+                  </p>
+                  <AnnouncementSender groupId={activeGroup.id} />
+                </div>
+              )}
+            </div>
           ) : (
             <Notice tone="info">
               通知を使うには、サイト側に通知用のキー（VAPID）を設定する必要があります。README の「通知の設定」を参照してください。
